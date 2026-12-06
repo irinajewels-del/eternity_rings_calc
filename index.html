@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Калькулятор колец вечности</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, 'Segoe UI', Roboto, sans-serif;
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    padding: 20px;
+    color: #e8e8e8;
+  }
+  .card {
+    background: rgba(255,255,255,0.05);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 20px;
+    padding: 32px;
+    max-width: 520px;
+    width: 100%;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  }
+  h1 { font-size: 22px; text-align: center; margin: 0 0 8px; font-weight: 600; }
+  .subtitle { text-align: center; color: #9aa5b8; font-size: 13px; margin-bottom: 24px; }
+  
+  .form-group { margin-bottom: 18px; }
+  label { display: block; font-size: 13px; color: #b8c1d1; margin-bottom: 8px; }
+  .value-badge { float: right; color: #6ee7b7; font-weight: 600; }
+  
+  select, input[type="number"] { 
+    width: 100%; padding: 12px; border-radius: 8px; 
+    background: #16213e; color: #e8e8e8; 
+    border: 1px solid rgba(255,255,255,0.15); font-size: 15px; 
+  }
+  
+  .radio-group {
+    display: flex; gap: 10px; margin-bottom: 10px;
+  }
+  .radio-group label {
+    flex: 1; text-align: center; padding: 10px; 
+    background: rgba(255,255,255,0.05); border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.1); cursor: pointer;
+    transition: all 0.2s; font-size: 13px;
+  }
+  .radio-group input[type="radio"] { display: none; }
+  .radio-group input[type="radio"]:checked + label {
+    background: rgba(110, 231, 183, 0.15);
+    border-color: #6ee7b7; color: #6ee7b7;
+  }
+  
+  .result-container {
+    display: flex; gap: 15px; margin-top: 24px;
+  }
+  .result-box {
+    flex: 1; padding: 16px;
+    background: rgba(110, 231, 183, 0.05);
+    border: 1px solid rgba(110, 231, 183, 0.2);
+    border-radius: 14px;
+  }
+  .result-box h3 { 
+    font-size: 13px; margin: 0 0 10px 0; text-align: center; 
+    color: #9aa5b8; text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  .row { display: flex; justify-content: space-between; padding: 4px 0; font-size: 12px; }
+  .row span:first-child { color: #9aa5b8; }
+  .row span:last-child { font-weight: 500; }
+  .row.dim { font-size: 11px; color: #6b7280; }
+  
+  .price-total { 
+    font-size: 18px; font-weight: 700; 
+    margin-top: 10px; padding-top: 10px; 
+    border-top: 1px solid rgba(255,255,255,0.1);
+    color: #6ee7b7; text-align: center;
+  }
+  .vat-row {
+    font-size: 11px; color: #9aa5b8; text-align: center; margin-top: 4px;
+  }
+  
+  .note { font-size: 11px; color: #6b7280; text-align: center; margin-top: 20px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>💍 Кольца вечности</h1>
+  <div class="subtitle">Расчет стоимости: полный круг / полукруг</div>
+
+  <!-- 1. Размер -->
+  <div class="form-group">
+    <label>Размер кольца (внутренний диаметр) <span class="value-badge" id="ringVal">17.0 мм</span></label>
+    <input type="range" id="ring" min="14" max="22" step="0.1" value="17" style="width:100%; accent-color:#6ee7b7; margin-bottom:8px;">
+  </div>
+
+  <!-- 2. Металл -->
+  <div class="form-group">
+    <label>Металл</label>
+    <select id="metal">
+      <option value="pt950">Платина 950</option>
+      <option value="au585" selected>Золото 585</option>
+      <option value="au750">Золото 750</option>
+    </select>
+  </div>
+
+  <!-- 3. Режим ввода камней -->
+  <div class="form-group">
+    <label>Параметр камней</label>
+    <div class="radio-group">
+      <input type="radio" name="stoneMode" id="modeD" value="diameter" checked>
+      <label for="modeD">Диаметр камня</label>
+      
+      <input type="radio" name="stoneMode" id="modeW" value="weight">
+      <label for="modeW">Общий вес (ct)</label>
+    </div>
+    
+    <!-- Поле для диаметра -->
+    <div id="inputDiameter" style="margin-top: 10px;">
+      <label>Диаметр 1 камня (мм) <span class="value-badge" id="stoneDVal">1.5 мм</span></label>
+      <input type="range" id="stoneD" min="0.7" max="4.2" step="0.01" value="1.5" style="width:100%; accent-color:#6ee7b7;">
+    </div>
+    
+    <!-- Поле для веса -->
+    <div id="inputWeight" style="display:none; margin-top: 10px;">
+      <label>Общий вес камней (карат)</label>
+      <input type="number" id="stoneW" value="1.5" step="0.1" min="0.1">
+    </div>
+  </div>
+
+  <!-- 4. Курс -->
+  <div class="form-group">
+    <label>Курс USD (ЦБ РФ + 3 ₽) <span class="value-badge" id="usdVal">86.38 ₽</span></label>
+    <input type="number" id="usd" value="86.38" step="0.01" style="width:100%; padding:12px; border-radius:8px; background:#16213e; color:#e8e8e8; border:1px solid rgba(255,255,255,0.15); font-size:15px;">
+  </div>
+
+  <!-- РЕЗУЛЬТАТЫ -->
+  <div class="result-container">
+    <!-- Полный круг -->
+    <div class="result-box">
+      <h3>Полный круг</h3>
+      <div class="row dim"><span>Камней</span><span id="countFull">—</span></div>
+      <div class="row dim"><span>Вес камней</span><span id="weightFull">—</span></div>
+      <div class="row dim"><span>Диаметр камня</span><span id="dFull">—</span></div>
+      <div class="price-total" id="totalFull">—</div>
+      <div class="vat-row" id="vatFull">—</div>
+    </div>
+
+    <!-- Полукруг -->
+    <div class="result-box" style="background: rgba(255,255,255,0.02);">
+      <h3>Полукруг (50%)</h3>
+      <div class="row dim"><span>Камней</span><span id="countHalf">—</span></div>
+      <div class="row dim"><span>Вес камней</span><span id="weightHalf">—</span></div>
+      <div class="row dim"><span>Диаметр камня</span><span id="dHalf">—</span></div>
+      <div class="price-total" id="totalHalf">—</div>
+      <div class="vat-row" id="vatHalf">—</div>
+    </div>
+  </div>
+
+  <div class="note">
+    В финальную цену включен НДС 22%. Наценка на себестоимость: ×2,5.<br>
+    Цены на камни взяты из таблицы (столбец 3/5) с учетом +22%.<br>
+    Финальная цена округляется вверх до 5 000 ₽.
+  </div>
+</div>
+
+<script>
+  // ==========================================
+  // 1. ДАННЫЕ ИЗ ТАБЛИЦЫ (Столбец 3/5)
+  // ==========================================
+  const DIAMOND_PRICES = [
+    [0.70, 0.80, 595], [0.80, 0.90, 595], [0.90, 1.00, 595],
+    [1.00, 1.10, 595], [1.10, 1.20, 595], [1.20, 1.25, 595],
+    [1.25, 1.30, 550], [1.30, 1.40, 550], [1.40, 1.45, 595],
+    [1.45, 1.50, 595], [1.50, 1.60, 550], [1.60, 1.70, 550],
+    [1.70, 1.80, 595], [1.80, 1.90, 550], [1.90, 2.00, 595],
+    [2.00, 2.10, 595], [2.10, 2.20, 615], [2.20, 2.30, 615],
+    [2.30, 2.40, 615], [2.40, 2.50, 735], [2.50, 2.60, 735],
+    [2.60, 2.70, 735], [2.70, 2.80, 750], [2.80, 2.85, 750],
+    [2.85, 2.90, 900], [2.90, 3.00, 900], [3.00, 3.10, 900],
+    [3.10, 3.20, 875], [3.20, 3.30, 875], [3.30, 3.40, 900],
+    [3.40, 3.50, 1050], [3.50, 3.60, 1050], [3.60, 3.70, 1050],
+    [3.70, 3.80, 1150], [3.80, 3.90, 1150], [3.90, 4.00, 1150],
+    [4.00, 4.10, 1300], [4.10, 4.20, 1300], [4.20, 4.30, 1400]
+  ];
+
+  // ==========================================
+  // 2. НАСТРОЙКИ И КОНСТАНТЫ
+  // ==========================================
+  const MARKUP = 2.5;
+  const VAT_RATE = 0.22; // Ставка НДС для выделения из цены
+  const DIAMOND_VAT_MULTIPLIER = 1.22; // +22% к цене камней
+  const METAL_PRICE_BASE = { au: 12000, pt: 3800 }; 
+  const DENSITY = { au585: 13.24, au750: 15.60, pt950: 20.15 };
+  const BASE_DENSITY = DENSITY.au585;
+  const LOSS_FACTOR = 1.15;
+  const WALL_TO_STONE = 0.2;
+  const HEIGHT_RATIO = 0.62;
+  const FILL_FACTOR = 0.92;
+  const WEIGHT_CAL = [{ size: 15.6, weight: 2.0 }, { size: 17.0, weight: 3.5 }];
+  const WORK_COSTS = {
+    au: { base: 8200, jeweler: 7420 },
+    pt: { base: 11400, jeweler: 12420 }
+  };
+  const SETTING_SMALL = 261;
+  const SETTING_LARGE = 361;
+  const ROUNDING_STEP = 5000; // Шаг округления вверх
+
+  // ==========================================
+  // 3. DOM ЭЛЕМЕНТЫ
+  // ==========================================
+  const ringEl = document.getElementById('ring');
+  const metalEl = document.getElementById('metal');
+  const stoneDEl = document.getElementById('stoneD');
+  const stoneWEl = document.getElementById('stoneW');
+  const usdEl = document.getElementById('usd');
+  
+  const modeD = document.getElementById('modeD');
+  const modeW = document.getElementById('modeW');
+  const inputDiameter = document.getElementById('inputDiameter');
+  const inputWeight = document.getElementById('inputWeight');
+
+  // ==========================================
+  // 4. ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
+  // ==========================================
+  function getPricePerCt(d) {
+    let basePrice = 595;
+    for (let i = 0; i < DIAMOND_PRICES.length; i++) {
+      if (d >= DIAMOND_PRICES[i][0] && d < DIAMOND_PRICES[i][1]) {
+        basePrice = DIAMOND_PRICES[i][2];
+        break;
+      }
+    }
+    if (d >= 4.2) basePrice = 1400;
+    
+    return basePrice * DIAMOND_VAT_MULTIPLIER;
+  }
+
+  function interpolateWeight(ringSize) {
+    const [a, b] = WEIGHT_CAL;
+    if (ringSize <= a.size) return a.weight;
+    if (ringSize >= b.size) return b.weight;
+    const t = (ringSize - a.size) / (b.size - a.size);
+    return a.weight + t * (b.weight - a.weight);
+  }
+
+  // ==========================================
+  // 5. ОСНОВНАЯ ЛОГИКА РАСЧЕТА
+  // ==========================================
+  function calc() {
+    const ringD = parseFloat(ringEl.value);
+    const metalKey = metalEl.value;
+    const usdRate = parseFloat(usdEl.value) || 86.38;
+    const isWeightMode = modeW.checked;
+
+    const baseWeight = interpolateWeight(ringD);
+    const density = DENSITY[metalKey];
+    const actualWeight = baseWeight * (density / BASE_DENSITY);
+    const weightWithLoss = actualWeight * LOSS_FACTOR;
+
+    let pricePerGram;
+    if (metalKey === 'au585') pricePerGram = METAL_PRICE_BASE.au * 0.585;
+    else if (metalKey === 'au750') pricePerGram = METAL_PRICE_BASE.au * 0.750;
+    else pricePerGram = METAL_PRICE_BASE.pt * 0.950;
+    const metalCost = weightWithLoss * pricePerGram;
+
+    const isPlatinum = metalKey === 'pt950';
+    const work = isPlatinum ? WORK_COSTS.pt : WORK_COSTS.au;
+
+    function calcRing(fraction) {
+      let stoneD;
+      let count;
+      let totalCaratWeight;
+
+      if (isWeightMode) {
+        const targetWeight = parseFloat(stoneWEl.value) * fraction || 0;
+        
+        let tempD = 1.5;
+        for (let i = 0; i < 10; i++) {
+          const stoneHeight = HEIGHT_RATIO * tempD;
+          const seatDepth = WALL_TO_STONE + stoneHeight;
+          const seatRadius = ringD / 2 + seatDepth;
+          const seatCircumference = 2 * Math.PI * seatRadius;
+          const tempCount = Math.max(1, Math.floor(seatCircumference / tempD * FILL_FACTOR * fraction));
+          
+          const weightPerStone = targetWeight / tempCount;
+          const newD = Math.pow(weightPerStone / 0.0061, 1/3);
+          
+          if (Math.abs(newD - tempD) < 0.005) {
+            tempD = newD;
+            break;
+          }
+          tempD = newD;
+        }
+        
+        stoneD = Math.max(0.7, Math.min(4.2, tempD));
+        const stoneHeight = HEIGHT_RATIO * stoneD;
+        const seatDepth = WALL_TO_STONE + stoneHeight;
+        const seatRadius = ringD / 2 + seatDepth;
+        const seatCircumference = 2 * Math.PI * seatRadius;
+        count = Math.max(1, Math.floor(seatCircumference / stoneD * FILL_FACTOR * fraction));
+        
+        const caratPerStone = Math.pow(stoneD, 3) * 0.0061;
+        totalCaratWeight = caratPerStone * count;
+      } else {
+        stoneD = parseFloat(stoneDEl.value);
+        const stoneHeight = HEIGHT_RATIO * stoneD;
+        const seatDepth = WALL_TO_STONE + stoneHeight;
+        const seatRadius = ringD / 2 + seatDepth;
+        const seatCircumference = 2 * Math.PI * seatRadius;
+        count = Math.max(1, Math.floor(seatCircumference / stoneD * FILL_FACTOR * fraction));
+        
+        const caratPerStone = Math.pow(stoneD, 3) * 0.0061;
+        totalCaratWeight = caratPerStone * count;
+      }
+
+      const pricePerCtUSD = getPricePerCt(stoneD);
+      const pricePerCtRub = pricePerCtUSD * usdRate;
+      const stonesTotal = totalCaratWeight * pricePerCtRub;
+
+      const settingPerStone = stoneD < 2.5 ? SETTING_SMALL : SETTING_LARGE;
+      const settingCost = count * settingPerStone;
+
+      const totalCost = stonesTotal + metalCost + work.base + work.jeweler + settingCost;
+      
+      // Финальная цена с наценкой
+      const rawPrice = totalCost * MARKUP;
+      
+      // ОКРУГЛЕНИЕ ВВЕРХ ДО 5000
+      const finalPrice = Math.ceil(rawPrice / ROUNDING_STEP) * ROUNDING_STEP;
+      
+      // Выделение НДС из уже округленной финальной цены
+      const priceWithoutVat = finalPrice / (1 + VAT_RATE);
+      const vatAmount = finalPrice - priceWithoutVat;
+
+      return {
+        stoneD,
+        count,
+        totalCaratWeight,
+        finalPrice,
+        vatAmount
+      };
+    }
+
+    const resFull = calcRing(1.0);
+    const resHalf = calcRing(0.5);
+
+    document.getElementById('ringVal').textContent = ringD.toFixed(1) + ' мм';
+    document.getElementById('usdVal').textContent = usdRate.toFixed(2) + ' ₽';
+    if (!isWeightMode) {
+      document.getElementById('stoneDVal').textContent = parseFloat(stoneDEl.value).toFixed(2) + ' мм';
+    } else {
+      document.getElementById('stoneDVal').textContent = 'авто';
+    }
+
+    // Вывод для полного
+    document.getElementById('countFull').textContent = resFull.count + ' шт.';
+    document.getElementById('weightFull').textContent = resFull.totalCaratWeight.toFixed(2) + ' ct';
+    document.getElementById('dFull').textContent = resFull.stoneD.toFixed(2) + ' мм';
+    document.getElementById('totalFull').textContent = fmt(resFull.finalPrice);
+    document.getElementById('vatFull').textContent = 'в т.ч. НДС 22%: ' + fmt(resFull.vatAmount);
+
+    // Вывод для полукруга
+    document.getElementById('countHalf').textContent = resHalf.count + ' шт.';
+    document.getElementById('weightHalf').textContent = resHalf.totalCaratWeight.toFixed(2) + ' ct';
+    document.getElementById('dHalf').textContent = resHalf.stoneD.toFixed(2) + ' мм';
+    document.getElementById('totalHalf').textContent = fmt(resHalf.finalPrice);
+    document.getElementById('vatHalf').textContent = 'в т.ч. НДС 22%: ' + fmt(resHalf.vatAmount);
+  }
+
+  function fmt(n) {
+    return Math.round(n).toLocaleString('ru-RU') + ' ₽';
+  }
+
+  // ==========================================
+  // 6. ОБРАБОТЧИКИ СОБЫТИЙ
+  // ==========================================
+  function toggleMode() {
+    if (modeD.checked) {
+      inputDiameter.style.display = 'block';
+      inputWeight.style.display = 'none';
+    } else {
+      inputDiameter.style.display = 'none';
+      inputWeight.style.display = 'block';
+    }
+    calc();
+  }
+
+  modeD.addEventListener('change', toggleMode);
+  modeW.addEventListener('change', toggleMode);
+  
+  ringEl.addEventListener('input', calc);
+  metalEl.addEventListener('change', calc);
+  stoneDEl.addEventListener('input', calc);
+  stoneWEl.addEventListener('input', calc);
+  usdEl.addEventListener('input', calc);
+
+  toggleMode();
+</script>
+</body>
+</html>
