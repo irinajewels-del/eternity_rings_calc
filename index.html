@@ -92,7 +92,6 @@
   <!-- 1. Размер -->
   <div class="form-group">
     <label>Размер кольца (внутренний диаметр) <span class="value-badge" id="ringVal">17.00 мм</span></label>
-    <!-- Дефолт 17.0, шаг 0.25 -->
     <input type="range" id="ring" min="14" max="22" step="0.25" value="17" style="width:100%; accent-color:#6ee7b7; margin-bottom:8px;">
   </div>
 
@@ -120,7 +119,6 @@
     <!-- Поле для диаметра -->
     <div id="inputDiameter" style="margin-top: 10px;">
       <label>Диаметр 1 камня (мм) <span class="value-badge" id="stoneDVal">2.5 мм</span></label>
-      <!-- Мин 2.0, макс 4.2, шаг 0.1, дефолт 2.5 -->
       <input type="range" id="stoneD" min="2.0" max="4.2" step="0.1" value="2.5" style="width:100%; accent-color:#6ee7b7;">
     </div>
     
@@ -163,7 +161,7 @@
 
 <script>
   // ==========================================
-  // 1. ДАННЫЕ ИЗ ТАБЛИЦЫ (Столбец 3/5)
+  // 1. ДАННЫЕ (ЦЕНЫ И ТОЧНЫЕ ВЕСА)
   // ==========================================
   const DIAMOND_PRICES = [
     [0.70, 0.80, 595], [0.80, 0.90, 595], [0.90, 1.00, 595],
@@ -181,13 +179,27 @@
     [4.00, 4.10, 1300], [4.10, 4.20, 1300], [4.20, 4.30, 1400]
   ];
 
+  // ТОЧНЫЕ ВЕСА ПО ТАБЛИЦЕ (в каратах)
+  const DIAMOND_WEIGHTS = {
+    0.70: 0.0020, 0.80: 0.0025, 0.90: 0.0035, 1.00: 0.0050,
+    1.10: 0.0060, 1.20: 0.0080, 1.25: 0.0085, 1.30: 0.0100,
+    1.40: 0.0120, 1.45: 0.0140, 1.50: 0.0150, 1.60: 0.0170,
+    1.70: 0.0200, 1.80: 0.0250, 1.90: 0.0270, 2.00: 0.0330,
+    2.10: 0.0380, 2.20: 0.0400, 2.30: 0.0480, 2.40: 0.0540,
+    2.50: 0.0650, 2.60: 0.0700, 2.70: 0.0800, 2.80: 0.0850,
+    2.90: 0.0960, 3.00: 0.1050, 3.10: 0.1150, 3.20: 0.1300,
+    3.30: 0.1450, 3.40: 0.1550, 3.50: 0.1650, 3.60: 0.1850,
+    3.70: 0.1950, 3.80: 0.2270, 3.90: 0.2400, 4.00: 0.2550,
+    4.10: 0.2700, 4.20: 0.2900
+  };
+
   // Таблица количества камней для размера 17.5 (база)
   const STONE_COUNT_TABLE = {
     3.0: 20, 2.9: 21, 2.8: 21, 2.7: 22, 2.6: 23,
     2.5: 24, 2.4: 25, 2.3: 26, 2.2: 27, 2.1: 28,
     2.0: 29
   };
-  const BASE_RING_SIZE = 17.5; // Размер, для которого дана таблица
+  const BASE_RING_SIZE = 17.5;
 
   // ==========================================
   // 2. НАСТРОЙКИ И КОНСТАНТЫ
@@ -245,18 +257,28 @@
     return basePrice * DIAMOND_VAT_MULTIPLIER;
   }
 
+  // Получение точного веса камня по диаметру
+  function getDiamondWeight(d) {
+    // Округляем до 0.1, чтобы точно попасть в ключ
+    const key = Math.round(d * 10) / 10;
+    
+    // Если такого размера нет в таблице, берем ближайший меньший
+    if (DIAMOND_WEIGHTS[key] !== undefined) return DIAMOND_WEIGHTS[key];
+    
+    // Для камней больше 4.2
+    if (key > 4.2) return DIAMOND_WEIGHTS[4.2];
+    
+    return 0.0650; // Дефолт для 2.5, если что-то пошло не так
+  }
+
   // Поиск количества камней по таблице с корректировкой под текущий размер кольца
   function getStoneCount(ringD, stoneD, fraction) {
-    // Округляем диаметр камня до 0.1 для точного попадания в ключ таблицы
     const d = Math.round(stoneD * 10) / 10;
     
-    // Если камни крупнее 3.0 или мельче 2.0 (хотя ползунок не даст), берем крайние значения
     if (d > 3.0) return Math.floor(STONE_COUNT_TABLE[3.0] * (ringD / BASE_RING_SIZE) * fraction);
     if (d < 2.0) return Math.floor(STONE_COUNT_TABLE[2.0] * (ringD / BASE_RING_SIZE) * fraction);
 
-    const baseCount = STONE_COUNT_TABLE[d] || 20; // fallback
-    
-    // Пропорциональный пересчет под диаметр кольца
+    const baseCount = STONE_COUNT_TABLE[d] || 20;
     const adjustedCount = baseCount * (ringD / BASE_RING_SIZE);
     
     return Math.max(1, Math.floor(adjustedCount * fraction));
@@ -301,10 +323,12 @@
       if (isWeightMode) {
         const targetWeight = parseFloat(stoneWEl.value) * fraction || 0;
         
-        let tempD = 2.5; // Начинаем с дефолта
+        let tempD = 2.5;
         for (let i = 0; i < 10; i++) {
           const countEstimate = getStoneCount(ringD, tempD, fraction);
           const weightPerStone = targetWeight / countEstimate;
+          
+          // Обратная функция для поиска диаметра по весу (используем кубический корень как приближение)
           const newD = Math.pow(weightPerStone / 0.0061, 1/3);
           
           if (Math.abs(newD - tempD) < 0.01) {
@@ -317,14 +341,14 @@
         stoneD = Math.max(2.0, Math.min(4.2, tempD));
         count = getStoneCount(ringD, stoneD, fraction);
         
-        const caratPerStone = Math.pow(stoneD, 3) * 0.0061;
-        totalCaratWeight = caratPerStone * count;
+        // Считаем вес через точную функцию
+        totalCaratWeight = getDiamondWeight(stoneD) * count;
       } else {
         stoneD = parseFloat(stoneDEl.value);
         count = getStoneCount(ringD, stoneD, fraction);
         
-        const caratPerStone = Math.pow(stoneD, 3) * 0.0061;
-        totalCaratWeight = caratPerStone * count;
+        // Считаем вес через точную функцию
+        totalCaratWeight = getDiamondWeight(stoneD) * count;
       }
 
       const pricePerCtUSD = getPricePerCt(stoneD);
@@ -369,13 +393,13 @@
     }
 
     document.getElementById('countFull').textContent = resFull.count + ' шт.';
-    document.getElementById('weightFull').textContent = resFull.totalCaratWeight.toFixed(2) + ' ct';
+    document.getElementById('weightFull').textContent = resFull.totalCaratWeight.toFixed(3) + ' ct'; // 3 знака
     document.getElementById('dFull').textContent = resFull.stoneD.toFixed(2) + ' мм';
     document.getElementById('totalFull').textContent = fmt(resFull.finalPrice);
     document.getElementById('vatFull').textContent = 'в т.ч. НДС 22%: ' + fmt(resFull.vatAmount);
 
     document.getElementById('countHalf').textContent = resHalf.count + ' шт.';
-    document.getElementById('weightHalf').textContent = resHalf.totalCaratWeight.toFixed(2) + ' ct';
+    document.getElementById('weightHalf').textContent = resHalf.totalCaratWeight.toFixed(3) + ' ct'; // 3 знака
     document.getElementById('dHalf').textContent = resHalf.stoneD.toFixed(2) + ' мм';
     document.getElementById('totalHalf').textContent = fmt(resHalf.finalPrice);
     document.getElementById('vatHalf').textContent = 'в т.ч. НДС 22%: ' + fmt(resHalf.vatAmount);
