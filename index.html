@@ -82,8 +82,6 @@
   .vat-row {
     font-size: 11px; color: #9aa5b8; text-align: center; margin-top: 4px;
   }
-  
-  .note { font-size: 11px; color: #6b7280; text-align: center; margin-top: 20px; line-height: 1.5; }
 </style>
 </head>
 <body>
@@ -159,12 +157,6 @@
       <div class="vat-row" id="vatHalf">—</div>
     </div>
   </div>
-
-  <div class="note">
-    В финальную цену включен НДС 22%. Наценка на себестоимость: ×2,5.<br>
-    Цены на камни взяты из таблицы (столбец 3/5) с учетом +22%.<br>
-    Финальная цена округляется вверх до 5 000 ₽.
-  </div>
 </div>
 
 <script>
@@ -191,8 +183,8 @@
   // 2. НАСТРОЙКИ И КОНСТАНТЫ
   // ==========================================
   const MARKUP = 2.5;
-  const VAT_RATE = 0.22; // Ставка НДС для выделения из цены
-  const DIAMOND_VAT_MULTIPLIER = 1.22; // +22% к цене камней
+  const VAT_RATE = 0.22;
+  const DIAMOND_VAT_MULTIPLIER = 1.22;
   const METAL_PRICE_BASE = { au: 12000, pt: 3800 }; 
   const DENSITY = { au585: 13.24, au750: 15.60, pt950: 20.15 };
   const BASE_DENSITY = DENSITY.au585;
@@ -205,9 +197,12 @@
     au: { base: 8200, jeweler: 7420 },
     pt: { base: 11400, jeweler: 12420 }
   };
+  
   const SETTING_SMALL = 261;
   const SETTING_LARGE = 361;
-  const ROUNDING_STEP = 5000; // Шаг округления вверх
+  const SETTING_PER_CARAT_LARGE = 10000;
+  
+  const ROUNDING_STEP = 5000;
 
   // ==========================================
   // 3. DOM ЭЛЕМЕНТЫ
@@ -321,18 +316,20 @@
       const pricePerCtRub = pricePerCtUSD * usdRate;
       const stonesTotal = totalCaratWeight * pricePerCtRub;
 
-      const settingPerStone = stoneD < 2.5 ? SETTING_SMALL : SETTING_LARGE;
-      const settingCost = count * settingPerStone;
+      let settingCost;
+      if (stoneD > 3.0) {
+        settingCost = totalCaratWeight * SETTING_PER_CARAT_LARGE;
+      } else if (stoneD >= 2.5) {
+        settingCost = count * SETTING_LARGE;
+      } else {
+        settingCost = count * SETTING_SMALL;
+      }
 
       const totalCost = stonesTotal + metalCost + work.base + work.jeweler + settingCost;
       
-      // Финальная цена с наценкой
       const rawPrice = totalCost * MARKUP;
-      
-      // ОКРУГЛЕНИЕ ВВЕРХ ДО 5000
       const finalPrice = Math.ceil(rawPrice / ROUNDING_STEP) * ROUNDING_STEP;
       
-      // Выделение НДС из уже округленной финальной цены
       const priceWithoutVat = finalPrice / (1 + VAT_RATE);
       const vatAmount = finalPrice - priceWithoutVat;
 
@@ -356,14 +353,12 @@
       document.getElementById('stoneDVal').textContent = 'авто';
     }
 
-    // Вывод для полного
     document.getElementById('countFull').textContent = resFull.count + ' шт.';
     document.getElementById('weightFull').textContent = resFull.totalCaratWeight.toFixed(2) + ' ct';
     document.getElementById('dFull').textContent = resFull.stoneD.toFixed(2) + ' мм';
     document.getElementById('totalFull').textContent = fmt(resFull.finalPrice);
     document.getElementById('vatFull').textContent = 'в т.ч. НДС 22%: ' + fmt(resFull.vatAmount);
 
-    // Вывод для полукруга
     document.getElementById('countHalf').textContent = resHalf.count + ' шт.';
     document.getElementById('weightHalf').textContent = resHalf.totalCaratWeight.toFixed(2) + ' ct';
     document.getElementById('dHalf').textContent = resHalf.stoneD.toFixed(2) + ' мм';
